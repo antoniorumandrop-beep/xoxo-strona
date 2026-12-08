@@ -1,0 +1,317 @@
+---
+/* Podstrony zabiegów na skórę: /zamykanie-naczynek-zlotoryja itd.
+   Jeden szablon dla wszystkich — treści w src/data/podstrony.js,
+   ceny i czasy w src/config.js. */
+import Fonty from '../components/Fonty.astro';
+import Dojazd from '../components/Dojazd.astro';
+import '../styles/strona.css';
+import Analytics from '@vercel/analytics/astro';
+import SpeedInsights from '@vercel/speed-insights/astro';
+import { KATEGORIE, STUDIO, REZERWACJE } from '../config.js';
+import { PODSTRONY } from '../data/podstrony.js';
+
+export function getStaticPaths() {
+  return PODSTRONY.map((p) => ({ params: { podstrona: p.adres }, props: { p } }));
+}
+
+const { p } = Astro.props;
+const WITRYNA = STUDIO.www;
+const kat = KATEGORIE.find((k) => k.id === p.kategoria);
+const ADRES = `${WITRYNA}/${p.adres}`;
+
+const zl = (n) => `${n.toLocaleString('pl-PL').replace(/\s/g, ' ')} zł`;
+const naDwieKolumny = (lista) => {
+  const pol = Math.ceil(lista.length / 2);
+  return [lista.slice(0, pol), lista.slice(pol)];
+};
+
+const zabiegi = kat.zabiegi;
+const poCenie = [...zabiegi].sort((a, b) => a.cena - b.cena);
+const najtanszy = poCenie[0];
+const najdrozszy = poCenie.at(-1);
+const czasy = zabiegi.map((z) => z.czas);
+const minCzas = Math.min(...czasy);
+const maxCzas = Math.max(...czasy);
+const serie = zabiegi.filter((z) => z.seria);
+const pojedyncze = zabiegi.filter((z) => !z.seria);
+
+const TYTUL = `${p.tytul} | ${STUDIO.nazwa}`;
+const OPIS = `${kat.nazwa} w Złotoryi — ${kat.technologia}. Ceny od ${najtanszy.cena} zł, bezpłatna konsultacja przy pierwszej wizycie. Zapisz się online.`;
+
+const telefony = STUDIO.telefony.map((t, i) => ({
+  href: `tel:${t}`,
+  osoba: STUDIO.osobyTelefonow[i],
+  numer: t.replace(/^\+48(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3'),
+}));
+
+/* Pytania budowane z cennika — liczby zawsze zgodne z config.js */
+const FAQ = [
+  {
+    pytanie: `Ile kosztuje ${kat.nazwa.toLowerCase()} w Złotoryi?`,
+    odpowiedz: `Od ${zl(najtanszy.cena)} (${najtanszy.nazwa.toLowerCase()}) do ${zl(najdrozszy.cena)} (${najdrozszy.nazwa.toLowerCase()}) za pojedynczy zabieg. Płacisz na miejscu, po wizycie.`
+      + (serie.length ? ' Na twarz, szyję i dekolt są też pakiety: seria 3 zabiegów albo 4 + 1 gratis.' : ''),
+  },
+  {
+    pytanie: 'Ile trwa zabieg?',
+    odpowiedz: (minCzas === maxCzas ? `Około ${minCzas} minut.` : `Od ${minCzas} do ${maxCzas} minut, zależnie od obszaru.`)
+      + ` Do pierwszej wizyty doliczamy ${REZERWACJE.konsultacja} minut bezpłatnej konsultacji.`,
+  },
+  { pytanie: 'Ile zabiegów potrzeba?', odpowiedz: p.ileZabiegow },
+  {
+    pytanie: 'Jak się umówić?',
+    odpowiedz: `Online, w kalendarzu na stronie — potwierdzenie dostaniesz automatycznie na maila. Możesz też zadzwonić: ${telefony.map((t) => `${t.osoba} ${t.numer}`).join(', ')}.`,
+  },
+];
+
+const inne = PODSTRONY.filter((x) => x.adres !== p.adres).map((x) => ({
+  adres: `/${x.adres}`,
+  nazwa: KATEGORIE.find((k) => k.id === x.kategoria).nazwa,
+}));
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Service',
+      '@id': `${ADRES}#usluga`,
+      name: kat.nazwa,
+      serviceType: kat.nazwa,
+      description: p.wstep,
+      url: ADRES,
+      provider: { '@id': `${WITRYNA}/#studio` },
+      areaServed: { '@type': 'City', name: STUDIO.miasto },
+      hasOfferCatalog: {
+        '@type': 'OfferCatalog',
+        name: `${kat.nazwa} — cennik`,
+        itemListElement: zabiegi.map((z) => ({
+          '@type': 'Offer',
+          name: z.nazwa,
+          price: String(z.cena),
+          priceCurrency: 'PLN',
+          url: `${WITRYNA}/rezerwacja`,
+        })),
+      },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: STUDIO.nazwa, item: `${WITRYNA}/` },
+        { '@type': 'ListItem', position: 2, name: kat.nazwa, item: ADRES },
+      ],
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: FAQ.map((f) => ({
+        '@type': 'Question',
+        name: f.pytanie,
+        acceptedAnswer: { '@type': 'Answer', text: f.odpowiedz },
+      })),
+    },
+  ],
+};
+---
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{TYTUL}</title>
+<meta name="description" content={OPIS}>
+<link rel="canonical" href={ADRES}>
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="theme-color" content="#FAF3EC">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content={STUDIO.nazwa}>
+<meta property="og:locale" content="pl_PL">
+<meta property="og:title" content={TYTUL}>
+<meta property="og:description" content={OPIS}>
+<meta property="og:url" content={ADRES}>
+<meta property="og:image" content={`${WITRYNA}/og.jpg`}>
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json" set:html={JSON.stringify(schema)}></script>
+<Fonty />
+<style>
+.okruszki{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:26px}
+.okruszki a{color:var(--ink-soft);text-decoration:none;border-bottom:1px solid var(--line)}
+.okruszki a:hover{border-bottom-color:var(--gold)}
+.podstrona-head{padding:64px 0 70px}
+.podstrona-head h1{font-size:clamp(2.2rem,5.5vw,3.6rem)}
+.podstrona-head .tech{display:inline-block;margin-bottom:18px}
+.podstrona-head .hero-sub{max-width:600px}
+@media(max-width:600px){.podstrona-head{padding:40px 0 56px}}
+.svc-desc h2{
+  font-family:'Jost',sans-serif;font-weight:500;font-size:.72rem;line-height:1.65;
+  letter-spacing:.22em;text-transform:uppercase;color:var(--gold-text);margin-bottom:8px;
+}
+.svc-desc{border-top:0;padding-top:0}
+.inne{list-style:none;max-width:760px;margin:0 auto}
+.inne a{
+  display:flex;justify-content:space-between;align-items:baseline;gap:14px;
+  padding:16px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:1rem;
+}
+.inne a:after{content:"→";color:var(--gold)}
+.inne a:hover{color:var(--gold-text)}
+.nav-logo-link{display:flex}
+</style>
+</head>
+<body>
+
+<nav aria-label="Menu główne">
+  <div class="wrap nav-in">
+    <a class="nav-logo-link" href="/"><img class="nav-logo" src="/logo.png" width="722" height="395" decoding="async" alt="XOXO Beauty Lab — strona główna"></a>
+    <ul class="nav-links">
+      <li><a href="/#przebieg">Depilacja</a></li>
+      <li><a href="/#cennik">Cennik</a></li>
+      <li><a href="/#zabiegi">Zabiegi na skórę</a></li>
+      <li><a href="/#zalecenia">Zalecenia</a></li>
+      <li><a href="/#faq">FAQ</a></li>
+      <li class="nav-opt"><a href="/#kontakt">Kontakt</a></li>
+    </ul>
+    <a class="nav-cta" href="/rezerwacja">Umów wizytę</a>
+  </div>
+</nav>
+
+<main>
+<header class="podstrona-head">
+  <div class="wrap">
+    <p class="okruszki"><a href="/">Strona główna</a> · <a href="/#zabiegi">Zabiegi na skórę</a></p>
+    <span class="tech">{kat.technologia}</span>
+    <h1>{p.h1}</h1>
+    <p class="hero-sub">{p.wstep}</p>
+    <div class="hero-actions">
+      <a class="btn btn-dark" href="/rezerwacja">Umów wizytę</a>
+      <a class="btn btn-ghost" href="#cennik">Zobacz cennik</a>
+    </div>
+    <div class="hero-meta">
+      <span>Od {najtanszy.cena} zł za zabieg</span>
+      <span>Bezpłatna konsultacja</span>
+      <span>{STUDIO.miasto}</span>
+    </div>
+  </div>
+</header>
+
+<section style="background:var(--cream-deep)">
+  <div class="wrap">
+    <div class="svc-desc">
+      {p.opis.map((o) => (
+      <div>
+        <h2>{o.naglowek}</h2>
+        {o.tekst && <p>{o.tekst}</p>}
+        {o.lista && <ul class="svc-list">{o.lista.map((l) => <li>{l}</li>)}</ul>}
+      </div>
+      ))}
+    </div>
+    {p.przebieg && (
+    <>
+      <h2 class="svc-sub" style="margin-top:30px">Jak przebiega wizyta</h2>
+      <ol class="svc-steps">{p.przebieg.map((k) => <li>{k}</li>)}</ol>
+    </>
+    )}
+  </div>
+</section>
+
+<section id="cennik">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">Cennik</span>
+      <h2>{kat.nazwa} — ceny</h2>
+      <p>Ceny za pojedynczy zabieg. Płacisz na miejscu, po wizycie.</p>
+    </div>
+    {serie.length > 0 && (
+    <table class="series">
+      <caption class="svc-sub" style="text-align:left;margin-top:0">Twarz, szyja i dekolt — ceny serii</caption>
+      <thead>
+        <tr><th scope="col">Obszar</th><th scope="col">1 zabieg</th><th scope="col">Seria x3</th><th scope="col">4 + 1 gratis</th></tr>
+      </thead>
+      <tbody>
+        {serie.map((z) => (
+        <tr>
+          <td>{z.nazwa}</td>
+          <td data-label="1 zabieg"><b>{zl(z.cena)}</b></td>
+          <td data-label="Seria x3"><b><small>oszczędzasz {zl(3 * z.cena - z.seria.x3)}</small>{zl(z.seria.x3)}</b></td>
+          <td data-label="4 + 1 gratis"><b><small>oszczędzasz {zl(5 * z.cena - z.seria.x5)}</small>{zl(z.seria.x5)}</b></td>
+        </tr>
+        ))}
+      </tbody>
+    </table>
+    )}
+    {pojedyncze.length > 0 && (
+    <>
+      {serie.length > 0 && <div class="svc-sub">Pozostałe obszary — pojedynczy zabieg</div>}
+      <div class="price-grid">
+        {naDwieKolumny(pojedyncze).map((kolumna) => (
+        <div>
+          {kolumna.map((z) => <div class="price-row"><span>{z.nazwa}</span><b>{zl(z.cena)}</b></div>)}
+        </div>
+        ))}
+      </div>
+    </>
+    )}
+    {p.uwagaCennik && <p class="svc-note">{p.uwagaCennik}</p>}
+    <p class="svc-note">Przed pierwszym zabiegiem wykonujemy bezpłatną konsultację ({REZERWACJE.konsultacja} min) i dobieramy parametry do Twojej skóry.</p>
+    <div class="hero-actions" style="margin-top:40px">
+      <a class="btn btn-dark" href="/rezerwacja">Zarezerwuj termin online</a>
+    </div>
+  </div>
+</section>
+
+<section id="faq" style="background:var(--cream-deep)">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">Pytania</span>
+      <h2>Najczęstsze pytania</h2>
+    </div>
+    <div class="faq">
+      {FAQ.map((f) => (
+      <details>
+        <summary>{f.pytanie}</summary>
+        <p>{f.odpowiedz}</p>
+      </details>
+      ))}
+    </div>
+  </div>
+</section>
+
+<Dojazd />
+
+<section style="background:var(--cream-deep)">
+  <div class="wrap">
+    <div class="sec-head" style="margin-bottom:30px">
+      <span class="eyebrow">Zobacz też</span>
+      <h2>Inne zabiegi w studiu</h2>
+    </div>
+    <ul class="inne">
+      <li><a href="/">Depilacja laserowa</a></li>
+      {inne.map((x) => <li><a href={x.adres}>{x.nazwa}</a></li>)}
+    </ul>
+  </div>
+</section>
+
+<section class="contact" id="kontakt">
+  <div class="wrap">
+    <span class="eyebrow">Kontakt</span>
+    <h2 style="font-size:clamp(1.9rem,4vw,2.9rem);margin-top:12px">Zapisz się już dziś</h2>
+    <div class="hero-actions" style="margin-top:30px">
+      <a class="btn" style="background:var(--gold);color:var(--ink)" href="/rezerwacja">Zarezerwuj termin online</a>
+    </div>
+    <div class="phones">
+      {telefony.map((t) => <a class="phone" href={t.href}><small>{t.osoba}</small><span>{t.numer}</span></a>)}
+    </div>
+    <div class="addr">{STUDIO.adres}</div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <span>© {new Date().getFullYear()} {STUDIO.nazwa} — {kat.nazwa}, {STUDIO.miasto}</span>
+    <span><a href="/polityka-prywatnosci">Polityka prywatności</a></span>
+  </div>
+</footer>
+
+<Analytics />
+<SpeedInsights />
+</body>
+</html>

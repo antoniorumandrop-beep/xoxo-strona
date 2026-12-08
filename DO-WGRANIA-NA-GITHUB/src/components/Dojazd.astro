@@ -1,0 +1,55 @@
+---
+/* Sekcja „Dojazd” — jedna, wspólna dla strony głównej i podstron zabiegów.
+   Miasta, kilometry i minuty biorą się z DOJAZD w src/config.js. */
+import { DOJAZD, STUDIO } from '../config.js';
+
+const miasta = DOJAZD.map((d) => d.zMiasta);
+const tytul = `Dojazd z ${miasta.slice(0, -1).join(', ')} i ${miasta.at(-1)}`;
+const minuty = DOJAZD.map((d) => d.minut);
+const { tlo = 'var(--cream)' } = Astro.props;
+---
+<section id="dojazd" style={`background:${tlo}`}>
+  <div class="wrap">
+    <div class="sec-head" style="margin-bottom:36px">
+      <span class="eyebrow">Dojazd</span>
+      <h2>{tytul}</h2>
+      <p>Studio znajdziesz przy <span style="white-space:nowrap">{STUDIO.ulica}</span>, <span style="white-space:nowrap">{STUDIO.kod} {STUDIO.miasto}</span>. Z okolicznych miast dojedziesz
+        samochodem w {Math.min(...minuty)}–{Math.max(...minuty)} minut.</p>
+    </div>
+    <ul class="dojazd">
+      {DOJAZD.map((d) => (
+      <li>
+        <span class="dojazd-m">z {d.zMiasta}</span>
+        <span class="dojazd-c">ok. {d.minut} min</span>
+        <span class="dojazd-k">{d.km} km</span>
+      </li>
+      ))}
+    </ul>
+    <p class="dojazd-mapa">
+      <a href={STUDIO.mapa} target="_blank" rel="noopener">Wyznacz trasę w Mapach Google</a>
+    </p>
+  </div>
+</section>
+
+<style>
+.dojazd{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;max-width:760px;margin:0 auto}
+@media(max-width:600px){.dojazd{grid-template-columns:1fr;gap:0}}
+.dojazd li{border-top:1px solid var(--gold);padding:18px 4px 0;text-align:center}
+@media(max-width:600px){
+  .dojazd li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;text-align:left;border-top:0;border-bottom:1px solid var(--line);padding:15px 0}
+}
+.dojazd-m{display:block;font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-text);font-weight:400}
+.dojazd-c{display:block;font-family:'Playfair Display',Georgia,serif;font-size:1.6rem;margin-top:6px}
+.dojazd-k{display:block;font-size:.85rem;color:var(--ink-soft)}
+@media(max-width:600px){
+  .dojazd-m{flex:1}
+  .dojazd-c{font-size:1.15rem;margin:0}
+  .dojazd-k{min-width:52px;text-align:right}
+}
+.dojazd-mapa{text-align:center;margin-top:34px}
+.dojazd-mapa a{
+  color:var(--gold-text);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;
+  text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:3px;
+}
+.dojazd-mapa a:hover{border-bottom-color:var(--gold)}
+</style>

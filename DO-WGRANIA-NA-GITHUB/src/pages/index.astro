@@ -1,6 +1,8 @@
 ---
 import Fonty from '../components/Fonty.astro';
 import '../styles/strona.css';
+import Dojazd from '../components/Dojazd.astro';
+import { znajdzPodstrone } from '../data/podstrony.js';
 import Analytics from '@vercel/analytics/astro';
 import SpeedInsights from '@vercel/speed-insights/astro';
 /* ── SEO ─────────────────────────────────────────────────────────────────
@@ -93,6 +95,8 @@ const fotoSerie = FOTO.filter((z) => z.seria);
 const fotoPojedyncze = FOTO.filter((z) => !z.seria);
 /* Terapia skóry trądzikowej — ceny z config.js */
 const TRADZIK = KATEGORIE.find((k) => k.id === 'tradzik').zabiegi;
+/* Link do podstrony zabiegu (src/data/podstrony.js) */
+const podstrona = (kategoria) => `/${znajdzPodstrone(kategoria).adres}`;
 const zl = (n) => `${n.toLocaleString('pl-PL').replace(/\s/g, '\u00a0')}\u00a0zł`;
 
 const OPISY_USLUG = {
@@ -181,6 +185,7 @@ const uslugi = KATEGORIE.map((k) => ({
   name: k.nazwa,
   serviceType: k.nazwa,
   description: OPISY_USLUG[k.id],
+  ...(znajdzPodstrone(k.id) && { url: `${WITRYNA}${podstrona(k.id)}` }),
   provider: { '@id': `${WITRYNA}/#studio` },
   areaServed: { '@type': 'City', name: 'Złotoryja' },
   availableChannel: {
@@ -492,6 +497,7 @@ const schema = {
           <p><b>Zadbajmy o Twoją skórę kompleksowo.</b> Każda skóra jest inna, dlatego na pierwszej wizycie ocenimy jej kondycję, omówimy dotychczasową pielęgnację i dobierzemy plan terapii.</p>
           <a class="btn btn-dark" href="/rezerwacja">Umów wizytę</a>
         </div>
+        <a class="svc-more" href={podstrona('tradzik')}>Więcej o terapii skóry trądzikowej</a>
       </div>
     </details>
 
@@ -516,6 +522,7 @@ const schema = {
           </div>
           ))}
         </div>
+        <a class="svc-more" href={podstrona('naczynka')}>Więcej o zamykaniu naczynek</a>
       </div>
     </details>
 
@@ -540,6 +547,7 @@ const schema = {
           </div>
           ))}
         </div>
+        <a class="svc-more" href={podstrona('przebarwienia')}>Więcej o usuwaniu przebarwień</a>
       </div>
     </details>
 
@@ -585,6 +593,7 @@ const schema = {
         </>
         )}
         <div class="svc-note">Przed każdym zabiegiem wykonujemy bezpłatną konsultację i dobieramy parametry do Twojej skóry.</div>
+        <a class="svc-more" href={podstrona('fotoodmladzanie')}>Więcej o fotoodmładzaniu</a>
       </div>
     </details>
   </div>
@@ -624,6 +633,9 @@ const schema = {
     </div>
   </div>
 </section>
+
+<!-- DOJAZD -->
+<Dojazd />
 
 <!-- KONTAKT -->
 <section class="contact" id="kontakt">

@@ -27,6 +27,14 @@ export const STUDIO = {
   strefa: 'Europe/Warsaw',   // strefa czasowa studia — nie zmieniaj bez potrzeby
 };
 
+/* Dojazd samochodem z okolicznych miast (z rynku do studia). Źródło: trasy
+   OpenStreetMap, sprawdzone 2026-12-08. Pokazywane w sekcji „Dojazd”. */
+export const DOJAZD = [
+  { miasto: 'Chojnów', zMiasta: 'Chojnowa', km: 17, minut: 20 },
+  { miasto: 'Legnica', zMiasta: 'Legnicy',  km: 19, minut: 25 },
+  { miasto: 'Jawor',   zMiasta: 'Jawora',   km: 23, minut: 30 },
+];
+
 /* Gotowe formy do wyświetlania — składane z powyższych pól, nigdy wpisywane ręcznie. */
 STUDIO.adres = `${STUDIO.ulica}, ${STUDIO.kod} ${STUDIO.miasto}`;
 STUDIO.telefon = STUDIO.telefony[0].replace(/^(\+48)(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4');

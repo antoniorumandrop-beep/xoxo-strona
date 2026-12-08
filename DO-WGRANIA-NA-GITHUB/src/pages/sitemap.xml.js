@@ -4,10 +4,12 @@
    o ręcznej aktualizacji pliku po dodaniu podstrony. */
 
 import { STUDIO } from '../config.js';
+import { PODSTRONY } from '../data/podstrony.js';
 
 const STRONY = [
   { sciezka: '/',                  priorytet: '1.0', czestotliwosc: 'monthly' },
   { sciezka: '/rezerwacja',        priorytet: '0.9', czestotliwosc: 'weekly'  },
+  ...PODSTRONY.map((p) => ({ sciezka: `/${p.adres}`, priorytet: '0.8', czestotliwosc: 'monthly' })),
   { sciezka: '/polityka-prywatnosci', priorytet: '0.2', czestotliwosc: 'yearly' },
 ];
 
