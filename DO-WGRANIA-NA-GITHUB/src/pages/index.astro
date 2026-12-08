@@ -1,4 +1,5 @@
 ---
+import Fonty from '../components/Fonty.astro';
 import Analytics from '@vercel/analytics/astro';
 import SpeedInsights from '@vercel/speed-insights/astro';
 /* ── SEO ─────────────────────────────────────────────────────────────────
@@ -6,9 +7,36 @@ import SpeedInsights from '@vercel/speed-insights/astro';
    rezerwacja (src/config.js). Dzieki temu ceny i godziny pokazywane
    w Google nigdy nie rozjada sie z tym, co widzi klientka.
    ──────────────────────────────────────────────────────────────────────── */
-import { KATEGORIE, GODZINY_PRACY, STUDIO } from '../config.js';
+import { KATEGORIE, GODZINY_PRACY, STUDIO, REZERWACJE, PAKIETY, znajdzZabieg } from '../config.js';
 
 const WITRYNA = STUDIO.www;
+
+/* Cenniki na stronie składamy z config.js — każda kwota i każdy czas
+   pochodzi z jednego miejsca. Lista dzieli się na dwie kolumny
+   (pierwsza dostaje o jeden wiersz więcej przy nieparzystej liczbie). */
+const zabiegiKategorii = (id) => KATEGORIE.find((k) => k.id === id).zabiegi;
+const naDwieKolumny = (lista) => {
+  const pol = Math.ceil(lista.length / 2);
+  return [lista.slice(0, pol), lista.slice(pol)];
+};
+const cena = (id) => znajdzZabieg(id).cena;
+const czas = (id) => znajdzZabieg(id).czas;
+const pakiety = PAKIETY.map((p) => {
+  const zabiegi = p.zabiegi.map(znajdzZabieg);
+  return {
+    nazwa: zabiegi.map((z) => z.nazwa).join(' + '),
+    cena: p.cena,
+    oszczedzasz: zabiegi.reduce((s, z) => s + z.cena, 0) - p.cena,
+  };
+});
+
+/* Kontakt — telefony, mail, Instagram i adres z config.js */
+const telefonDoWyswietlenia = (t) => t.replace(/^\+48(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3');
+const kontaktTelefony = STUDIO.telefony.map((t, i) => ({
+  href: `tel:${t}`, osoba: STUDIO.osobyTelefonow[i], numer: telefonDoWyswietlenia(t),
+}));
+const instagramNazwa = STUDIO.instagram.replace(/\/$/, '').split('/').pop();
+const domenaKrotka = STUDIO.domena.replace(/^www\./, '');
 const TYTUL = 'XOXO Beauty Lab — Depilacja laserowa Złotoryja';
 const odCeny = Math.min(...KATEGORIE.find((k) => k.id === 'depilacja').zabiegi.map((z) => z.cena));
 const OPIS = `Depilacja laserowa w Złotoryi — trwałe usuwanie owłosienia dla kobiet i mężczyzn. Ceny od ${odCeny} zł, bezpłatna konsultacja. Zapisz się online.`;
@@ -41,11 +69,11 @@ const FAQ = [
   },
   {
     pytanie: "Ile trwa depilacja laserowa?",
-    odpowiedz: "Pojedynczy zabieg zajmuje od 15 minut przy wąsiku czy baczkach do około 45 minut przy całych plecach. Pachy to 25 minut, bikini głębokie 35, a uda 25. Do pierwszej wizyty doliczamy 10 minut bezpłatnej konsultacji, na której dobieramy parametry do Twojej skóry."
+    odpowiedz: `Pojedynczy zabieg zajmuje od ${czas('dep-wasik')} minut przy wąsiku czy baczkach do około ${czas('dep-plecy')} minut przy całych plecach. Pachy to ${czas('dep-pachy')} minut, bikini głębokie ${czas('dep-bikini-gleb')}, a uda ${czas('dep-uda')}. Do pierwszej wizyty doliczamy ${REZERWACJE.konsultacja} minut bezpłatnej konsultacji, na której dobieramy parametry do Twojej skóry.`
   },
   {
     pytanie: "Ile kosztuje depilacja laserowa?",
-    odpowiedz: "Ceny pojedynczych zabiegów zaczynają się od 119 zł za wąsik, brodę lub baczki. Pachy kosztują 199 zł, bikini głębokie 299 zł, a całe plecy 299 zł. Pełny cennik znajdziesz w sekcji Cennik, a płatność odbywa się na miejscu po zabiegu."
+    odpowiedz: `Ceny pojedynczych zabiegów zaczynają się od ${cena('dep-wasik')} zł za wąsik, brodę lub baczki. Pachy kosztują ${cena('dep-pachy')} zł, bikini głębokie ${cena('dep-bikini-gleb')} zł, a całe plecy ${cena('dep-plecy')} zł. Pełny cennik znajdziesz w sekcji Cennik, a płatność odbywa się na miejscu po zabiegu.`
   },
   {
     pytanie: "Czy robicie zabiegi na trądzik?",
@@ -255,23 +283,8 @@ const schema = {
 
 <!-- Czcionki: nie blokuja pierwszego renderu (swap juz w URL-u) -->
 <link rel="preload" as="image" href="/logo.png">
-<link rel="preload" as="font" type="font/woff2" href="/fonty/playfair-display-500-latin.woff2" crossorigin>
-<link rel="preload" as="font" type="font/woff2" href="/fonty/playfair-display-500-latin-ext.woff2" crossorigin>
-<link rel="preload" as="font" type="font/woff2" href="/fonty/jost-300-latin.woff2" crossorigin>
+<Fonty />
 <style is:global>
-/* Czcionki z własnego serwera — bez zapytań do Google.
-   Szybciej (brak łączenia z obcym serwerem) i bez wysyłania
-   danych odwiedzających do zewnętrznej firmy. */
-@font-face{font-family:'Jost';font-style:normal;font-weight:300;font-display:swap;src:url('/fonty/jost-300-latin-ext.woff2') format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF}
-@font-face{font-family:'Jost';font-style:normal;font-weight:300;font-display:swap;src:url('/fonty/jost-300-latin.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
-@font-face{font-family:'Jost';font-style:normal;font-weight:400;font-display:swap;src:url('/fonty/jost-400-latin-ext.woff2') format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF}
-@font-face{font-family:'Jost';font-style:normal;font-weight:400;font-display:swap;src:url('/fonty/jost-400-latin.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
-@font-face{font-family:'Jost';font-style:normal;font-weight:500;font-display:swap;src:url('/fonty/jost-500-latin-ext.woff2') format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF}
-@font-face{font-family:'Jost';font-style:normal;font-weight:500;font-display:swap;src:url('/fonty/jost-500-latin.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
-@font-face{font-family:'Playfair Display';font-style:normal;font-weight:400;font-display:swap;src:url('/fonty/playfair-display-400-latin-ext.woff2') format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF}
-@font-face{font-family:'Playfair Display';font-style:normal;font-weight:400;font-display:swap;src:url('/fonty/playfair-display-400-latin.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
-@font-face{font-family:'Playfair Display';font-style:normal;font-weight:500;font-display:swap;src:url('/fonty/playfair-display-500-latin-ext.woff2') format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF}
-@font-face{font-family:'Playfair Display';font-style:normal;font-weight:500;font-display:swap;src:url('/fonty/playfair-display-500-latin.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 :root{
   --cream:#FAF3EC;
   --cream-deep:#F1E5D6;
@@ -280,6 +293,9 @@ const schema = {
   --gold:#A6864E;
   --gold-light:#C9AE7C;
   --line:rgba(166,134,78,.28);
+  /* złoty do TEKSTU — ciemniejszy, żeby był czytelny na kremowym tle (5,1:1);
+     --gold zostaje dla ozdobników: linii, ramek, kropek */
+  --gold-text:#7C643A;
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -295,7 +311,7 @@ body{
 h1,h2,h3{font-family:'Playfair Display',Georgia,serif;font-weight:500;line-height:1.12}
 .eyebrow{
   font-size:.7rem;letter-spacing:.32em;text-transform:uppercase;
-  color:var(--gold);font-weight:400;
+  color:var(--gold-text);font-weight:400;
 }
 
 /* ---------- NAV ---------- */
@@ -320,7 +336,16 @@ nav{
 }
 .nav-cta:hover{background:var(--gold)}
 @media(max-width:1000px){.nav-links .nav-opt{display:none}}
-@media(max-width:820px){.nav-links{display:none}}
+/* Telefon i tablet: logo + przycisk w pierwszym rzędzie, linki do sekcji
+   w drugim, przewijane w poziomie (bez rozwijanego menu i bez JavaScriptu). */
+@media(max-width:820px){
+  .nav-in{flex-wrap:wrap;height:auto;padding-top:12px;row-gap:8px}
+  .nav-links{order:3;width:100%;overflow-x:auto;gap:22px;padding:6px 0 12px;white-space:nowrap;scrollbar-width:none}
+  .nav-links::-webkit-scrollbar{display:none}
+  .nav-links .nav-opt{display:list-item}
+  .nav-links a{font-size:.74rem}
+  section[id]{scroll-margin-top:48px}
+}
 
 /* ---------- HERO ---------- */
 header{padding:96px 0 84px;text-align:center;position:relative;overflow:hidden}
@@ -347,7 +372,15 @@ header h1 em{font-style:italic;color:var(--gold);text-decoration:underline;text-
 .btn-ghost:hover{background:var(--ink);color:var(--cream)}
 .hero-meta{
   margin-top:46px;display:flex;gap:38px;justify-content:center;flex-wrap:wrap;
-  font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);
+  font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-text);
+}
+/* Telefon: logo jest już w menu, więc w nagłówku mniejsze — cena
+   i bezpłatna konsultacja mieszczą się w pierwszym ekranie. */
+@media(max-width:600px){
+  header{padding:44px 0 60px}
+  .hero-logo{width:132px;margin-bottom:22px}
+  .hero-meta{margin-top:30px;gap:10px 22px}
+  .hero-meta .hero-osoby{order:9}
 }
 
 /* ---------- SECTION ---------- */
@@ -355,7 +388,7 @@ section{padding:88px 0}
 .sec-head{text-align:center;margin-bottom:52px}
 .sec-head h2{font-size:clamp(1.9rem,4vw,2.9rem);margin-top:12px}
 .sec-head p{max-width:560px;margin:18px auto 0;color:var(--ink-soft)}
-.sec-head p a{color:var(--gold);text-decoration:none;border-bottom:1px solid var(--line);transition:border-color .2s}
+.sec-head p a{color:var(--gold-text);text-decoration:none;border-bottom:1px solid var(--line);transition:border-color .2s}
 .sec-head p a:hover{border-bottom-color:var(--gold)}
 
 .rule{
@@ -397,7 +430,7 @@ section{padding:88px 0}
   text-transform:uppercase;color:var(--ink-soft);
 }
 .step-note{
-  margin-top:6px;font-size:.72rem;color:var(--gold);
+  margin-top:6px;font-size:.72rem;color:var(--gold-text);
   min-height:32px;padding:0 4px;line-height:1.4;
 }
 @media(max-width:760px){
@@ -432,7 +465,7 @@ section{padding:88px 0}
 .pkg-price{
   font-family:'Playfair Display',serif;font-size:2.2rem;margin-top:16px;display:block;
 }
-.pkg-save{font-size:.8rem;color:var(--gold);margin-top:4px}
+.pkg-save{font-size:.8rem;color:var(--gold-text);margin-top:4px}
 
 /* ---------- CARDS ---------- */
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:26px}
@@ -481,12 +514,12 @@ details p{padding:0 0 22px;color:var(--ink-soft);font-size:.95rem;max-width:92%}
 .addr{margin-top:40px;font-size:.9rem;color:rgba(250,243,236,.72);line-height:1.9}
 
 footer{
-  background:var(--ink);color:rgba(250,243,236,.45);
+  background:var(--ink);color:rgba(250,243,236,.55);
   border-top:1px solid rgba(201,174,124,.2);
   padding:26px 0;font-size:.74rem;
 }
 .foot-in{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
-footer a{color:rgba(250,243,236,.45)}
+footer a{color:rgba(250,243,236,.55)}
 
 /* ---------- ZABIEGI DODATKOWE ---------- */
 .svc{border:1px solid var(--line);background:var(--cream);margin-bottom:26px}
@@ -498,8 +531,8 @@ footer a{color:rgba(250,243,236,.45)}
 .svc-t h3{font-size:1.45rem;margin-bottom:6px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .tech{
   font-family:'Jost',sans-serif;font-weight:500;font-size:.6rem;
-  letter-spacing:.2em;text-transform:uppercase;color:var(--gold);
-  border:1px solid var(--gold);padding:4px 9px;white-space:nowrap;
+  letter-spacing:.2em;text-transform:uppercase;color:var(--gold-text);
+  border:1px solid var(--gold-text);padding:4px 9px;white-space:nowrap;
 }
 .svc-t p{font-size:.9rem;color:var(--ink-soft);max-width:560px}
 .svc-toggle{
@@ -516,7 +549,7 @@ details[open] .svc-toggle{background:var(--gold);color:var(--cream);transform:ro
 @media(max-width:760px){.svc-desc{grid-template-columns:1fr}}
 .svc-desc h4{
   font-family:'Jost',sans-serif;font-weight:500;font-size:.72rem;
-  letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:8px;
+  letter-spacing:.22em;text-transform:uppercase;color:var(--gold-text);margin-bottom:8px;
 }
 .svc-desc p{font-size:.88rem;color:var(--ink-soft)}
 .svc-prices{display:grid;grid-template-columns:1fr 1fr;gap:0 44px}
@@ -547,18 +580,18 @@ details[open] .svc-toggle{background:var(--gold);color:var(--cream);transform:ro
 }
 .svc-cta p{font-size:.92rem;color:var(--ink-soft);max-width:560px}
 .svc-cta b{color:var(--ink);font-weight:500}
-.svc-note{margin-top:18px;font-size:.8rem;color:var(--gold);font-style:italic}
+.svc-note{margin-top:18px;font-size:.8rem;color:var(--gold-text);font-style:italic}
 .series{width:100%;border-collapse:collapse}
 .series th{
   font-family:'Jost',sans-serif;font-weight:500;font-size:.68rem;letter-spacing:.16em;
-  text-transform:uppercase;color:var(--gold);text-align:right;padding:0 0 12px 16px;
+  text-transform:uppercase;color:var(--gold-text);text-align:right;padding:0 0 12px 16px;
   border-bottom:1px solid var(--line);white-space:nowrap;
 }
 .series th:first-child{text-align:left;padding-left:0}
 .series td{padding:15px 0 15px 16px;border-bottom:1px solid var(--line);text-align:right;vertical-align:baseline}
 .series td:first-child{text-align:left;padding-left:0;font-size:.97rem}
 .series b{font-family:'Playfair Display',serif;font-weight:500;font-size:1.12rem;white-space:nowrap}
-.series small{display:block;font-family:'Jost',sans-serif;font-size:.72rem;color:var(--gold);margin-top:2px;white-space:nowrap}
+.series small{display:block;font-family:'Jost',sans-serif;font-size:.72rem;color:var(--gold-text);margin-top:2px;white-space:nowrap}
 @media(max-width:760px){
   .series thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .series tr{display:block;padding:16px 0;border-bottom:1px solid var(--line)}
@@ -569,7 +602,7 @@ details[open] .svc-toggle{background:var(--gold);color:var(--cream);transform:ro
 }
 .svc-sub{
   font-family:'Jost',sans-serif;font-weight:500;font-size:.68rem;letter-spacing:.16em;
-  text-transform:uppercase;color:var(--gold);margin:34px 0 4px;
+  text-transform:uppercase;color:var(--gold-text);margin:34px 0 4px;
 }
 .ig-link{display:inline-flex;align-items:center;gap:9px;text-decoration:none}
 .ig-link svg{width:19px;height:19px}
@@ -578,6 +611,7 @@ details[open] .svc-toggle{background:var(--gold);color:var(--cream);transform:ro
 .rv{opacity:0;transform:translateY(20px);transition:opacity .7s ease,transform .7s ease}
 .rv.on{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
   *{transition:none!important;animation:none!important}
   .rv,.step{opacity:1;transform:none}
 }
@@ -589,13 +623,15 @@ details[open] .svc-toggle{background:var(--gold);color:var(--cream);transform:ro
 .price-row{transition:padding-left .25s ease}
 .price-row:hover{padding-left:8px}
 </style>
+<!-- Bez JavaScriptu sekcje nie mogą zostać niewidoczne -->
+<noscript><style>.rv,.step{opacity:1;transform:none}</style></noscript>
 </head>
 <body>
 
 <nav aria-label="Menu główne">
   <div class="wrap nav-in">
     <img class="nav-logo" src="/logo.png" width="722" height="395" decoding="async"
-         alt="XOXO Beauty Lab — studio depilacji laserowej w Złotoryi">
+         alt="XOXO Beauty Lab">
     <ul class="nav-links">
       <li><a href="#przebieg">Depilacja</a></li>
       <li><a href="#cennik">Cennik</a></li>
@@ -608,6 +644,7 @@ details[open] .svc-toggle{background:var(--gold);color:var(--cream);transform:ro
   </div>
 </nav>
 
+<main>
 <header>
   <div class="wrap">
     <img class="hero-logo" src="/logo.png" width="722" height="395" fetchpriority="high" decoding="async"
@@ -622,7 +659,8 @@ details[open] .svc-toggle{background:var(--gold);color:var(--cream);transform:ro
       <a class="btn btn-ghost" href="#cennik">Zobacz cennik</a>
     </div>
     <div class="hero-meta">
-      <span>Oliwia &amp; Ilona Boguś</span>
+      <span>Od {odCeny} zł za zabieg</span>
+      <span class="hero-osoby">Oliwia &amp; Ilona Boguś</span>
       <span>Bezpłatna konsultacja</span>
       <span>Złotoryja</span>
     </div>
@@ -673,40 +711,22 @@ details[open] .svc-toggle{background:var(--gold);color:var(--cream);transform:ro
     </div>
 
     <div class="price-grid rv">
+      {naDwieKolumny(zabiegiKategorii('depilacja')).map((kolumna) => (
       <div>
-        <div class="price-row"><span>Wąsik</span><b>119 zł</b></div>
-        <div class="price-row"><span>Broda</span><b>119 zł</b></div>
-        <div class="price-row"><span>Baczki</span><b>119 zł</b></div>
-        <div class="price-row"><span>Kark</span><b>119 zł</b></div>
-        <div class="price-row"><span>Pachy</span><b>199 zł</b></div>
-        <div class="price-row"><span>Bikini</span><b>199 zł</b></div>
-        <div class="price-row"><span>Bikini głębokie</span><b>299 zł</b></div>
-        <div class="price-row"><span>Brzuch cały</span><b>299 zł</b></div>
+        {kolumna.map((z) => <div class="price-row"><span>{z.nazwa}</span><b>{z.cena} zł</b></div>)}
       </div>
-      <div>
-        <div class="price-row"><span>Klatka piersiowa</span><b>299 zł</b></div>
-        <div class="price-row"><span>Łydki</span><b>249 zł</b></div>
-        <div class="price-row"><span>Plecy (całe)</span><b>299 zł</b></div>
-        <div class="price-row"><span>Pośladki</span><b>199 zł</b></div>
-        <div class="price-row"><span>Przedramiona + łokcie + dłonie</span><b>249 zł</b></div>
-        <div class="price-row"><span>Ramiona</span><b>199 zł</b></div>
-        <div class="price-row"><span>Uda</span><b>299 zł</b></div>
-      </div>
+      ))}
     </div>
 
     <div class="packages rv">
+      {pakiety.map((p) => (
       <div class="pkg">
         <span class="eyebrow">Pakiet</span>
-        <h3>Uda + Łydki</h3>
-        <span class="pkg-price">500 zł</span>
-        <div class="pkg-save">Oszczędzasz 48 zł</div>
+        <h3>{p.nazwa}</h3>
+        <span class="pkg-price">{p.cena} zł</span>
+        <div class="pkg-save">Oszczędzasz {p.oszczedzasz} zł</div>
       </div>
-      <div class="pkg">
-        <span class="eyebrow">Pakiet</span>
-        <h3>Pachy + Bikini głębokie + Łydki</h3>
-        <span class="pkg-price">699 zł</span>
-        <div class="pkg-save">Oszczędzasz 48 zł</div>
-      </div>
+      ))}
     </div>
   </div>
 </section>
@@ -763,7 +783,7 @@ details[open] .svc-toggle{background:var(--gold);color:var(--cream);transform:ro
           <h3>Terapia skóry trądzikowej <span class="tech">E-Light</span> <span class="nowosc">Nowość</span></h3>
           <p>Indywidualnie dobrana terapia kosmetologiczna — redukcja zmian trądzikowych, wyciszenie stanów zapalnych i lepsza kondycja skóry.</p>
         </div>
-        <div class="svc-toggle">+</div>
+        <div class="svc-toggle" aria-hidden="true">+</div>
       </summary>
       <div class="svc-body">
         <div class="svc-desc">
@@ -819,7 +839,7 @@ details[open] .svc-toggle{background:var(--gold);color:var(--cream);transform:ro
           <h3>Zamykanie naczynek laserem <span class="tech">E-Light</span></h3>
           <p>Rozszerzone naczynka i rumień na twarzy, nosie, dekolcie — zamykane punktowo wiązką lasera.</p>
         </div>
-        <div class="svc-toggle">+</div>
+        <div class="svc-toggle" aria-hidden="true">+</div>
       </summary>
       <div class="svc-body">
         <div class="svc-desc">
@@ -828,22 +848,11 @@ details[open] .svc-toggle{background:var(--gold);color:var(--cream);transform:ro
           <div><h4>Efekty</h4><p>Redukcja widocznych naczynek i rumienia, wyrównany koloryt. Zwykle wystarczą 1–3 zabiegi w odstępach ok. 4 tygodni.</p></div>
         </div>
         <div class="svc-prices">
+          {naDwieKolumny(zabiegiKategorii('naczynka')).map((kolumna) => (
           <div>
-            <div class="price-row"><span>Pojedyncze naczynko</span><b>119 zł</b></div>
-            <div class="price-row"><span>Nos</span><b>169 zł</b></div>
-            <div class="price-row"><span>Czoło</span><b>169 zł</b></div>
-            <div class="price-row"><span>Broda</span><b>169 zł</b></div>
-            <div class="price-row"><span>Dłonie</span><b>199 zł</b></div>
-            <div class="price-row"><span>Policzki + maska</span><b>209 zł</b></div>
+            {kolumna.map((z) => <div class="price-row"><span>{z.nazwa}</span><b>{z.cena} zł</b></div>)}
           </div>
-          <div>
-            <div class="price-row"><span>Szyja + maska</span><b>209 zł</b></div>
-            <div class="price-row"><span>Dekolt + maska</span><b>279 zł</b></div>
-            <div class="price-row"><span>Twarz + maska</span><b>309 zł</b></div>
-            <div class="price-row"><span>Plecy</span><b>319 zł</b></div>
-            <div class="price-row"><span>Twarz + dekolt + maska</span><b>389 zł</b></div>
-            <div class="price-row"><span>Twarz + szyja + dekolt + maska</span><b>479 zł</b></div>
-          </div>
+          ))}
         </div>
       </div>
     </details>
@@ -854,7 +863,7 @@ details[open] .svc-toggle{background:var(--gold);color:var(--cream);transform:ro
           <h3>Usuwanie przebarwień <span class="tech">E-Light</span></h3>
           <p>Plamy posłoneczne, przebarwienia po lecie i z wiekiem — rozjaśniane światłem, dla równego kolorytu.</p>
         </div>
-        <div class="svc-toggle">+</div>
+        <div class="svc-toggle" aria-hidden="true">+</div>
       </summary>
       <div class="svc-body">
         <div class="svc-desc">
@@ -863,18 +872,11 @@ details[open] .svc-toggle{background:var(--gold);color:var(--cream);transform:ro
           <div><h4>Efekty</h4><p>Wyrównany, świeży koloryt skóry. Zwykle 1–3 zabiegi; najlepszy okres to jesień i zima, gdy słońce nie operuje mocno.</p></div>
         </div>
         <div class="svc-prices">
+          {naDwieKolumny(zabiegiKategorii('przebarwienia')).map((kolumna) => (
           <div>
-            <div class="price-row"><span>Pojedyncze przebarwienie</span><b>89 zł</b></div>
-            <div class="price-row"><span>Nos</span><b>99 zł</b></div>
-            <div class="price-row"><span>Broda</span><b>149 zł</b></div>
-            <div class="price-row"><span>Czoło</span><b>149 zł</b></div>
+            {kolumna.map((z) => <div class="price-row"><span>{z.nazwa}</span><b>{z.cena} zł</b></div>)}
           </div>
-          <div>
-            <div class="price-row"><span>Dłonie</span><b>169 zł</b></div>
-            <div class="price-row"><span>Policzki</span><b>169 zł</b></div>
-            <div class="price-row"><span>Dekolt</span><b>249 zł</b></div>
-            <div class="price-row"><span>Cała twarz</span><b>299 zł</b></div>
-          </div>
+          ))}
         </div>
       </div>
     </details>
@@ -885,7 +887,7 @@ details[open] .svc-toggle{background:var(--gold);color:var(--cream);transform:ro
           <h3>Fotoodmładzanie światłem szerokopasmowym <span class="tech">SSR</span></h3>
           <p>Zadbaj o wygląd i jakość skóry przy pomocy światła.</p>
         </div>
-        <div class="svc-toggle">+</div>
+        <div class="svc-toggle" aria-hidden="true">+</div>
       </summary>
       <div class="svc-body">
         <div class="svc-desc">
@@ -975,28 +977,28 @@ details[open] .svc-toggle{background:var(--gold);color:var(--cream);transform:ro
       <a class="btn" style="background:var(--gold);color:var(--ink)" href="/rezerwacja">Zarezerwuj termin online</a>
     </div>
     <div class="phones">
-      <a class="phone" href="tel:+48697061471"><small>Oliwia</small><span>697 061 471</span></a>
-      <a class="phone" href="tel:+48695369875"><small>Ilona</small><span>695 369 875</span></a>
-      <a class="phone" href="mailto:xoxo.beautylabb@gmail.com"><small>E-mail</small><span style="font-size:1.15rem">xoxo.beautylabb@gmail.com</span></a>
-      <a class="phone" href="https://www.instagram.com/xoxo_beautylab" target="_blank" rel="noopener"><small>Instagram</small><span style="font-size:1.15rem;display:inline-flex;align-items:center;gap:8px"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="2.5" width="19" height="19" rx="5.2"/><circle cx="12" cy="12" r="4.3"/><circle cx="17.4" cy="6.6" r="1.15" fill="currentColor" stroke="none"/></svg>@xoxo_beautylab</span></a>
+      {kontaktTelefony.map((t) => <a class="phone" href={t.href}><small>{t.osoba}</small><span>{t.numer}</span></a>)}
+      <a class="phone" href={`mailto:${STUDIO.email}`}><small>E-mail</small><span style="font-size:1.15rem">{STUDIO.email}</span></a>
+      <a class="phone" href={STUDIO.instagram} target="_blank" rel="noopener"><small>Instagram</small><span style="font-size:1.15rem;display:inline-flex;align-items:center;gap:8px"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="2.5" width="19" height="19" rx="5.2"/><circle cx="12" cy="12" r="4.3"/><circle cx="17.4" cy="6.6" r="1.15" fill="currentColor" stroke="none"/></svg>@{instagramNazwa}</span></a>
     </div>
     <div class="addr">
-      ul. Cmentarna 28, 59-500 Złotoryja<br>
+      {STUDIO.adres}<br>
       Napisz na Instagramie lub mailowo — odpowiadamy tego samego dnia
     </div>
     <div style="margin-top:26px">
-      <a href="https://maps.google.com/?q=Cmentarna+28,+59-500+Z%C5%82otoryja" target="_blank" rel="noopener"
+      <a href={STUDIO.mapa} target="_blank" rel="noopener"
          style="color:var(--gold-light);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;border-bottom:1px solid rgba(201,174,124,.4);padding-bottom:3px">
         Zobacz na mapie
       </a>
     </div>
   </div>
 </section>
+</main>
 
 <footer>
   <div class="wrap foot-in">
-    <span>© 2026 XOXO Beauty Lab — Depilacja laserowa, Złotoryja · xoxobeautylab.pl</span>
-    <span style="display:flex;gap:18px;align-items:center"><a href="https://www.instagram.com/xoxo_beautylab" target="_blank" rel="noopener" class="ig-link" aria-label="XOXO Beauty Lab na Instagramie"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="2.5" width="19" height="19" rx="5.2"/><circle cx="12" cy="12" r="4.3"/><circle cx="17.4" cy="6.6" r="1.15" fill="currentColor" stroke="none"/></svg></a><a href="/polityka-prywatnosci">Polityka prywatności</a></span>
+    <span>© {new Date().getFullYear()} {STUDIO.nazwa} — Depilacja laserowa, {STUDIO.miasto} · {domenaKrotka}</span>
+    <span style="display:flex;gap:18px;align-items:center"><a href={STUDIO.instagram} target="_blank" rel="noopener" class="ig-link" aria-label="XOXO Beauty Lab na Instagramie"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="2.5" width="19" height="19" rx="5.2"/><circle cx="12" cy="12" r="4.3"/><circle cx="17.4" cy="6.6" r="1.15" fill="currentColor" stroke="none"/></svg></a><a href="/polityka-prywatnosci">Polityka prywatności</a></span>
   </div>
 </footer>
 

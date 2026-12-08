@@ -16,6 +16,8 @@ export const STUDIO = {
   kraj: 'PL',
   /* telefony w formacie do klikania; pierwszy jest główny */
   telefony: ['+48697061471', '+48695369875'],
+  /* kto odbiera dany numer — ta sama kolejność co w `telefony` */
+  osobyTelefonow: ['Oliwia', 'Ilona'],
   email: 'xoxo.beautylabb@gmail.com',
   www: 'https://www.xoxobeautylab.pl',
   instagram: 'https://www.instagram.com/xoxo_beautylab',
@@ -178,6 +180,16 @@ export const KATEGORIE = [
       { id: 'foto-tw-sz-dek',   nazwa: 'Twarz + szyja + dekolt',           cena: 599, czas: 90, seria: { x3: 1549, x5: 2399 } },
     ],
   },
+];
+
+/* --- PAKIETY DEPILACJI -----------------------------------------------------
+   Pokazywane tylko w cenniku na stronie głównej (rezerwacja online zapisuje
+   pojedyncze zabiegi). Nazwa pakietu i kwota „oszczędzasz” liczą się same
+   z cen pojedynczych zabiegów powyżej — wpisujesz tylko id zabiegów i cenę.
+--------------------------------------------------------------------------- */
+export const PAKIETY = [
+  { zabiegi: ['dep-uda', 'dep-lydki'],                    cena: 500 },
+  { zabiegi: ['dep-pachy', 'dep-bikini-gleb', 'dep-lydki'], cena: 699 },
 ];
 
 /* Wyszukiwarka zabiegu po id — używana przez API, żeby ceny i czasy
