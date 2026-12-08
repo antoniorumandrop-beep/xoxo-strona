@@ -101,3 +101,28 @@ export async function sprawdzTermin(dataISO, startMin, minutyWizyty) {
 
   return { wolny: true };
 }
+
+/* Czy `a` powstało wcześniej niż `b`. Wydarzenie bez daty utworzenia
+   (nie powinno się zdarzyć) traktujemy jak starsze — wtedy ustępujemy my.
+   Przy identycznym czasie rozstrzyga id, więc zawsze wygrywa dokładnie jedno. */
+function wczesniejsze(a, b) {
+  const ta = a.utworzone ? +a.utworzone : -Infinity;
+  const tb = b.utworzone ? +b.utworzone : -Infinity;
+  if (ta !== tb) return ta < tb;
+  return String(a.id) < String(b.id);
+}
+
+/**
+ * Sprawdzenie PO zapisie. Sprawdzenie terminu i zapis to dwa osobne kroki,
+ * a bez bazy danych nie da się ich zablokować — dwie osoby klikające
+ * w tej samej sekundzie mogłyby przejść obie. Dlatego po zapisie czytamy
+ * kalendarz jeszcze raz: jeśli nasza wizyta nachodzi na wydarzenie
+ * utworzone WCZEŚNIEJ niż nasze, przegraliśmy i trzeba ustąpić.
+ * Druga osoba zobaczy nasze wydarzenie jako późniejsze i zostanie — więc
+ * zawsze zostaje dokładnie jedna rezerwacja.
+ */
+export async function przegranyWyscig(nasze, od, doKiedy) {
+  const zajetosc = await pobierzZajetosc(od, doKiedy);
+  return zajetosc.some((w) =>
+    w.id !== nasze.id && od < w.do && doKiedy > w.od && wczesniejsze(w, nasze));
+}

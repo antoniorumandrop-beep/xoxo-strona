@@ -158,13 +158,19 @@ export async function pobierzZajetosc(od, doKiedy) {
       const koniec = w.end?.dateTime
         ? new Date(w.end.dateTime)
         : czasLokalnyNaDate(w.end?.date, 0);
-      return { od: start, do: koniec, tytul: w.summary || '(bez tytułu)' };
+      return {
+        od: start,
+        do: koniec,
+        tytul: w.summary || '(bez tytułu)',
+        id: w.id,
+        utworzone: w.created ? new Date(w.created) : null,   // do rozstrzygania równoczesnych zapisów
+      };
     })
     .filter((w) => !Number.isNaN(+w.od) && !Number.isNaN(+w.do) && w.do > w.od)
     .sort((a, b) => a.od - b.od);
 }
 
-/** Dodaje wydarzenie. Zwraca { id, link }. */
+/** Dodaje wydarzenie. Zwraca { id, link, utworzone }. */
 export async function dodajWydarzenie({ tytul, opis, od, doKiedy }) {
   const dane = await zapytaj(`/calendars/${encodeURIComponent(idKalendarza())}/events`, {
     method: 'POST',
@@ -176,5 +182,12 @@ export async function dodajWydarzenie({ tytul, opis, od, doKiedy }) {
       reminders: { useDefault: true },
     }),
   });
-  return { id: dane.id, link: dane.htmlLink };
+  return { id: dane.id, link: dane.htmlLink, utworzone: dane.created ? new Date(dane.created) : new Date() };
+}
+
+/** Usuwa wydarzenie (używane tylko, gdy nasza rezerwacja przegrała wyścig o termin). */
+export async function usunWydarzenie(id) {
+  await zapytaj(`/calendars/${encodeURIComponent(idKalendarza())}/events/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
 }

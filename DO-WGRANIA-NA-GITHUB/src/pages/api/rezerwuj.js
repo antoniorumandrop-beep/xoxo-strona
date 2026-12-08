@@ -6,8 +6,8 @@
 
 import { czasLokalnyNaDate } from '../../lib/czas.js';
 import { przygotujWizyte, tytulWydarzenia, opisWydarzenia } from '../../lib/wizyta.js';
-import { sprawdzTermin, blokWizyty } from '../../lib/terminy.js';
-import { dodajWydarzenie, BladKalendarza } from '../../lib/kalendarz.js';
+import { sprawdzTermin, blokWizyty, przegranyWyscig } from '../../lib/terminy.js';
+import { dodajWydarzenie, usunWydarzenie, BladKalendarza } from '../../lib/kalendarz.js';
 import { wyslijMaile } from '../../lib/maile.js';
 import { sprawdzZadanie } from '../../lib/ochrona.js';
 
@@ -67,6 +67,28 @@ export async function POST({ request }) {
       od,
       doKiedy,
     });
+
+    // 3b. Ktoś zapisał się na ten sam termin w tej samej chwili? (opis w terminy.js)
+    //     Jeśli nie da się tego sprawdzić, rezerwacja zostaje — tak jak przed tą ochroną.
+    let przegrana = false;
+    try {
+      przegrana = await przegranyWyscig(wydarzenie, od, doKiedy);
+    } catch (e) {
+      console.error('[rezerwuj] Nie udało się sprawdzić kalendarza po zapisie:', e.message, e.szczegoly || '');
+    }
+    if (przegrana) {
+      try {
+        await usunWydarzenie(wydarzenie.id);
+        return json({
+          blad: 'ZAJETY',
+          komunikat: 'Ktoś zarezerwował ten termin chwilę przed Tobą. Wybierz inną godzinę — lista właśnie się odświeżyła.',
+        }, 409);
+      } catch (e) {
+        // Nie udało się wycofać — zostawiamy rezerwację (klientka dostaje potwierdzenie),
+        // a w logach zostaje ślad, żeby studio zobaczyło nakładające się wizyty.
+        console.error('[rezerwuj] KOLIZJA: nie udało się usunąć zdublowanej wizyty', wydarzenie.id, e.message, e.szczegoly || '');
+      }
+    }
 
     // Rezerwacja się udała — zaliczamy ją do limitu z tego łącza.
     if (straz.zapiszUdana) straz.zapiszUdana();
