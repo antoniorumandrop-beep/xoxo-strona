@@ -103,12 +103,12 @@ export function przygotujWizyte(dane = {}) {
 
 /** "Anna Kowalska — Pachy + Bikini głębokie (498 zł)" */
 export function tytulWydarzenia(w) {
-  return `${w.imie} — ${w.zabiegi.map((z) => z.nazwa).join(' + ')} (${w.cena} zł)`;
+  return `${w.imie} — ${w.zabiegi.map((z) => z.pelnaNazwa || z.nazwa).join(' + ')} (${w.cena} zł)`;
 }
 
 /** Opis wydarzenia — właścicielka widzi wszystko bez klikania. */
 export function opisWydarzenia(w) {
-  const linie = w.zabiegi.map((z) => `${z.nazwa} (${z.czas} min) — ${z.technologiaKrotka}`);
+  const linie = w.zabiegi.map((z) => `${z.pelnaNazwa || z.nazwa} (${z.czas} min) — ${z.technologiaKrotka}`);
   if (w.pierwszaWizyta) {
     linie.push(`+ konsultacja ${REZERWACJE.konsultacja} min (pierwsza wizyta)`);
   }

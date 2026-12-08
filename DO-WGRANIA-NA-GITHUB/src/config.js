@@ -86,6 +86,8 @@ export const DNI_ZAMKNIETE = [
 /* --- CENNIK / ZABIEGI ------------------------------------------------------
    id  — nie zmieniaj po uruchomieniu (trafia w linki i w wysyłkę formularza)
    czas — minuty samego zabiegu, BEZ bufora
+   pelnaNazwa — (opcjonalnie) nazwa do kalendarza i maili, gdy sama `nazwa`
+           byłaby niejednoznaczna poza swoją kategorią.
    seria — (opcjonalnie) cena pakietu: x3 = seria 3 zabiegów, x5 = 4 + 1 gratis.
            Pakiet pokazujemy tylko w cenniku na stronie; rezerwacja online
            zawsze zapisuje pojedynczą wizytę w cenie `cena`.
@@ -147,6 +149,18 @@ export const KATEGORIE = [
       { id: 'prz-policzki',     nazwa: 'Policzki',                         cena: 169, czas: 45 },
       { id: 'prz-dekolt',       nazwa: 'Dekolt',                           cena: 249, czas: 45 },
       { id: 'prz-twarz',        nazwa: 'Cała twarz',                       cena: 299, czas: 60 },
+    ],
+  },
+  {
+    id: 'tradzik',
+    nazwa: 'Terapia skóry trądzikowej',
+    technologia: 'E-Light',
+    nowosc: true,                // pokazuje znaczek „Nowość” na stronie głównej
+    zabiegi: [
+      // pelnaNazwa — trafia do kalendarza i maili, żeby „Twarz”/„Plecy”
+      // nie myliły się z tymi samymi obszarami w innych zabiegach
+      { id: 'trad-twarz',       nazwa: 'Twarz',  pelnaNazwa: 'Terapia trądzikowa — twarz', cena: 349, czas: 60 },
+      { id: 'trad-plecy',       nazwa: 'Plecy',  pelnaNazwa: 'Terapia trądzikowa — plecy', cena: 299, czas: 60 },
     ],
   },
   {

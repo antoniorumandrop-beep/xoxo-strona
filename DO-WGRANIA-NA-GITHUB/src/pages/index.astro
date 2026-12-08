@@ -48,6 +48,10 @@ const FAQ = [
     odpowiedz: "Ceny pojedynczych zabiegów zaczynają się od 119 zł za wąsik, brodę lub baczki. Pachy kosztują 199 zł, bikini głębokie 299 zł, a całe plecy 299 zł. Pełny cennik znajdziesz w sekcji Cennik, a płatność odbywa się na miejscu po zabiegu."
   },
   {
+    pytanie: "Czy robicie zabiegi na trądzik?",
+    odpowiedz: "Tak. Prowadzimy terapię skóry trądzikowej światłem E-Light (IPL + RF) na twarz i plecy. Wizyta obejmuje ocenę skóry, oczyszczenie, zabieg i maskę łagodzącą. Liczbę zabiegów i odstępy między nimi dobieramy indywidualnie, zależnie od nasilenia zmian i reakcji skóry."
+  },
+  {
     pytanie: "Czy depilacja laserowa jest trwała?",
     odpowiedz: "Po pełnej serii mieszki włosowe przestają produkować włos i efekt utrzymuje się latami. U części osób raz na rok czy dwa przydaje się pojedynczy zabieg przypominający, zwłaszcza przy zmianach hormonalnych."
   }
@@ -58,12 +62,15 @@ const FAQ = [
 const FOTO = KATEGORIE.find((k) => k.id === 'fotoodmladzanie').zabiegi;
 const fotoSerie = FOTO.filter((z) => z.seria);
 const fotoPojedyncze = FOTO.filter((z) => !z.seria);
+/* Terapia skóry trądzikowej — ceny z config.js */
+const TRADZIK = KATEGORIE.find((k) => k.id === 'tradzik').zabiegi;
 const zl = (n) => `${n.toLocaleString('pl-PL').replace(/\s/g, '\u00a0')}\u00a0zł`;
 
 const OPISY_USLUG = {
   depilacja: 'Trwałe usuwanie owłosienia laserem w technologii SHR — dla kobiet i mężczyzn, na twarzy i ciele.',
   naczynka: 'Zamykanie pękniętych naczynek i rumienia światłem E-Light, na twarzy, szyi i dekolcie.',
-  przebarwienia: 'Rozjaśnianie plam poslłonecznych i przebarwień hormonalnych światłem E-Light.',
+  przebarwienia: 'Rozjaśnianie plam posłonecznych i przebarwień hormonalnych światłem E-Light.',
+  tradzik: 'Terapia skóry trądzikowej światłem E-Light — redukcja zmian zapalnych, zaczerwienień i nadmiaru sebum na twarzy i plecach.',
   fotoodmladzanie: 'Fotoodmładzanie światłem szerokopasmowym SSR — poprawa kolorytu, napięcia i struktury skóry.',
 };
 
@@ -112,6 +119,7 @@ const studio = {
   knowsAbout: [
     'depilacja laserowa', 'depilacja SHR', 'zamykanie naczynek',
     'usuwanie przebarwień', 'fotoodmładzanie',
+    'terapia skóry trądzikowej', 'zabiegi na trądzik',
   ],
   openingHoursSpecification: godzinyOtwarcia,
   priceRange: widelkiCen,
@@ -242,7 +250,7 @@ const schema = {
 <meta name="twitter:description" content={OPIS}>
 <meta name="twitter:image" content={`${WITRYNA}/og.jpg`}>
 
-<!-- Dane strukturalne: BeautySalon + 4x Service z cenami + FAQPage -->
+<!-- Dane strukturalne: BeautySalon + 5x Service z cenami + FAQPage -->
 <script type="application/ld+json" set:html={JSON.stringify(schema)}></script>
 
 <!-- Czcionki: nie blokuja pierwszego renderu (swap juz w URL-u) -->
@@ -513,6 +521,32 @@ details[open] .svc-toggle{background:var(--gold);color:var(--cream);transform:ro
 .svc-desc p{font-size:.88rem;color:var(--ink-soft)}
 .svc-prices{display:grid;grid-template-columns:1fr 1fr;gap:0 44px}
 @media(max-width:760px){.svc-prices{grid-template-columns:1fr}}
+.nowosc{
+  font-family:'Jost',sans-serif;font-weight:500;font-size:.6rem;
+  letter-spacing:.2em;text-transform:uppercase;color:var(--cream);
+  background:var(--ink);padding:5px 10px;white-space:nowrap;
+}
+.svc-list{list-style:none;padding:0;margin:0}
+.svc-list li{position:relative;padding-left:16px;margin-bottom:6px;font-size:.88rem;color:var(--ink-soft)}
+.svc-list li:before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.svc-steps{
+  list-style:none;counter-reset:krok;padding:0;margin:14px 0 0;
+  display:grid;grid-template-columns:repeat(5,1fr);gap:18px;
+}
+.svc-steps li{counter-increment:krok;font-size:.86rem;color:var(--ink-soft);border-top:1px solid var(--line);padding-top:12px}
+.svc-steps li:before{
+  content:counter(krok);display:block;margin-bottom:6px;
+  font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--gold);line-height:1;
+}
+@media(max-width:900px){.svc-steps{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.svc-steps{grid-template-columns:1fr}}
+.svc-text{font-size:.9rem;color:var(--ink-soft);max-width:760px;margin-top:10px}
+.svc-cta{
+  margin-top:30px;padding-top:26px;border-top:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;
+}
+.svc-cta p{font-size:.92rem;color:var(--ink-soft);max-width:560px}
+.svc-cta b{color:var(--ink);font-weight:500}
 .svc-note{margin-top:18px;font-size:.8rem;color:var(--gold);font-style:italic}
 .series{width:100%;border-collapse:collapse}
 .series th{
@@ -718,10 +752,66 @@ details[open] .svc-toggle{background:var(--gold);color:var(--cream);transform:ro
       <p>
         Nasza specjalność to depilacja laserowa, ale oferujemy również zabiegi
         z wykorzystaniem technologii E-Light i SSR. Pomagają one wyrównać koloryt,
-        zredukować przebarwienia i rumień, poprawić napięcie oraz ogólny wygląd
-        skóry. Kliknij, aby poznać szczegóły i cennik.
+        zredukować przebarwienia i rumień, wyciszyć zmiany trądzikowe, poprawić
+        napięcie oraz ogólny wygląd skóry. Kliknij, aby poznać szczegóły i cennik.
       </p>
     </div>
+
+    <details class="svc rv" id="tradzik">
+      <summary>
+        <div class="svc-t">
+          <h3>Terapia skóry trądzikowej <span class="tech">E-Light</span> <span class="nowosc">Nowość</span></h3>
+          <p>Indywidualnie dobrana terapia kosmetologiczna — redukcja zmian trądzikowych, wyciszenie stanów zapalnych i lepsza kondycja skóry.</p>
+        </div>
+        <div class="svc-toggle">+</div>
+      </summary>
+      <div class="svc-body">
+        <div class="svc-desc">
+          <div><h4>Na czym polega</h4><p>Technologia E-Light łączy intensywne światło pulsacyjne (IPL) z radiofrekwencją (RF). Wspomaga redukcję zmian zapalnych i poprawia wygląd skóry problematycznej. Terapia obejmuje też przygotowanie skóry i pielęgnację pozabiegową.</p></div>
+          <div><h4>Wskazania</h4>
+            <ul class="svc-list">
+              <li>Trądzik pospolity, grudki i krostki</li>
+              <li>Zmiany zapalne na twarzy i plecach</li>
+              <li>Nadmierne wydzielanie sebum</li>
+              <li>Zaczerwienienia towarzyszące zmianom trądzikowym</li>
+              <li>Nawracające niedoskonałości skóry</li>
+            </ul>
+          </div>
+          <div><h4>Efekty</h4>
+            <ul class="svc-list">
+              <li>Stopniowe zmniejszenie liczby zmian zapalnych</li>
+              <li>Redukcja zaczerwienień i wyciszenie skóry</li>
+              <li>Lepszy wygląd i ogólna kondycja skóry</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="svc-sub" style="margin-top:6px">Jak przebiega wizyta</div>
+        <ol class="svc-steps">
+          <li>Konsultacja kosmetologiczna i ocena kondycji skóry.</li>
+          <li>Oczyszczenie i przygotowanie skóry do zabiegu.</li>
+          <li>Zabieg E-Light z indywidualnie dobranymi parametrami.</li>
+          <li>Maska łagodząca, dostosowana do aktualnych potrzeb skóry.</li>
+          <li>Zalecenia pozabiegowe i wskazówki do pielęgnacji domowej.</li>
+        </ol>
+
+        <div class="svc-sub">Ile zabiegów należy wykonać?</div>
+        <p class="svc-text">Liczbę zabiegów i odstępy między wizytami dobieramy indywidualnie — zależnie od rodzaju i nasilenia zmian oraz reakcji skóry na terapię. Kluczowe są systematyczność, dobrze dobrana pielęgnacja domowa, a w razie potrzeby także leczenie dermatologiczne.</p>
+
+        <div class="svc-sub">Cennik</div>
+        <div class="svc-prices">
+          {TRADZIK.map((z) => (
+          <div class="price-row"><span>{z.nazwa}</span><b>{zl(z.cena)}</b></div>
+          ))}
+        </div>
+        <div class="svc-note">Cena obejmuje przygotowanie skóry, zabieg E-Light oraz maskę pielęgnacyjną.</div>
+
+        <div class="svc-cta">
+          <p><b>Zadbajmy o Twoją skórę kompleksowo.</b> Każda skóra jest inna, dlatego na pierwszej wizycie ocenimy jej kondycję, omówimy dotychczasową pielęgnację i dobierzemy plan terapii.</p>
+          <a class="btn btn-dark" href="/rezerwacja">Umów wizytę</a>
+        </div>
+      </div>
+    </details>
 
     <details class="svc rv">
       <summary>

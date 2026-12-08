@@ -73,7 +73,7 @@ function tabelkaWizyty(w) {
         </tr>`;
 
   const zabiegi = w.zabiegi.map((z) => wiersz(
-    `${bezpieczny(z.nazwa)} <span style="color:${ZLOTO};font-size:12px;">${bezpieczny(z.technologia)}</span>`,
+    `${bezpieczny(z.pelnaNazwa || z.nazwa)} <span style="color:${ZLOTO};font-size:12px;">${bezpieczny(z.technologia)}</span>`,
     `${z.czas} min · ${z.cena} zł`
   )).join('');
 
@@ -126,7 +126,7 @@ ${tabelkaWizyty(w)}
     `${STUDIO.nazwa} — termin zarezerwowany`,
     '',
     opisTerminu(w),
-    ...w.zabiegi.map((z) => `- ${z.nazwa} (${z.czas} min) — ${z.cena} zł`),
+    ...w.zabiegi.map((z) => `- ${z.pelnaNazwa || z.nazwa} (${z.czas} min) — ${z.cena} zł`),
     ...(w.pierwszaWizyta ? [`- konsultacja ${REZERWACJE.konsultacja} min — gratis`] : []),
     `Razem: ${opisCzasu(w.czas)} · ${w.cena} zł`,
     '',
@@ -163,7 +163,7 @@ ${tabelkaWizyty(w)}
   const tekst = [
     `NOWA REZERWACJA — ${w.imie}`,
     opisTerminu(w),
-    ...w.zabiegi.map((z) => `- ${z.nazwa} (${z.czas} min) — ${z.cena} zł`),
+    ...w.zabiegi.map((z) => `- ${z.pelnaNazwa || z.nazwa} (${z.czas} min) — ${z.cena} zł`),
     ...(w.pierwszaWizyta ? [`- konsultacja ${REZERWACJE.konsultacja} min (pierwsza wizyta)`] : []),
     `Razem: ${opisCzasu(w.czas)} · ${w.cena} zł`,
     `tel. ${w.telefon}`,
